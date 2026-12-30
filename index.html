@@ -1,0 +1,562 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>সরকারি পরীক্ষার ফলাফল — রোল দিয়ে যাচাই</title>
+<style>
+:root{
+  --bg:#f4f6f4; --card:#ffffff; --ink:#14201a; --muted:#5b6b62; --line:#d8e0da;
+  --green:#006a4e; --green-dark:#00513b; --green-soft:#e3f1ea; --red:#c8102e; --red-soft:#fbe9ec;
+  --amber:#9a6200; --amber-soft:#fdf3dd; --chip:#eef3f0; --focus:#0a7a5c;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#0e1512; --card:#17211c; --ink:#e8f0eb; --muted:#9db3a8; --line:#2a3a32;
+    --green:#2fbf94; --green-dark:#2fbf94; --green-soft:#123128; --red:#ff6b81; --red-soft:#3a1620;
+    --amber:#f0b84a; --amber-soft:#38300f; --chip:#1e2c25; --focus:#2fbf94; }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:"Noto Sans Bengali","Hind Siliguri","SolaimanLipi","Kalpurush",system-ui,-apple-system,"Segoe UI",sans-serif;
+  line-height:1.55;padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+.wrap{max-width:760px;margin:0 auto;padding:20px 16px 48px}
+header{padding:10px 2px 18px}
+h1{font-size:1.7rem;line-height:1.3;margin:0 0 6px;color:var(--green-dark)}
+header p{margin:0;color:var(--muted);font-size:1rem}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin:14px 0}
+.step{display:flex;align-items:center;gap:10px;margin:0 0 12px;font-size:1.12rem}
+.step .num{flex:none;width:30px;height:30px;border-radius:50%;background:var(--green);color:#fff;
+  display:flex;align-items:center;justify-content:center;font-weight:700;font-size:1rem}
+@media (prefers-color-scheme: dark){.step .num{color:#06231a}}
+label{display:block;font-weight:600;margin:0 0 6px}
+.hint{color:var(--muted);font-size:.92rem;margin:6px 0 0}
+.row{display:flex;gap:10px}
+.row .grow{flex:1;min-width:0}
+input[type=text]{width:100%;min-height:48px;padding:10px 14px;font-size:1.08rem;font-family:inherit;
+  color:var(--ink);background:var(--card);border:1.5px solid var(--line);border-radius:12px;outline:none}
+input[type=text]:focus{border-color:var(--focus);box-shadow:0 0 0 3px var(--green-soft)}
+button{min-height:48px;padding:10px 20px;font-size:1.05rem;font-family:inherit;font-weight:700;
+  border:0;border-radius:12px;background:var(--green);color:#fff;cursor:pointer;flex:none}
+@media (prefers-color-scheme: dark){button{color:#06231a}}
+button:active{transform:translateY(1px)}
+button.secondary{background:var(--chip);color:var(--ink);border:1px solid var(--line)}
+button:disabled{opacity:.55;cursor:wait}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.chips button{min-height:40px;padding:6px 14px;font-size:.98rem;font-weight:600;background:var(--chip);
+  color:var(--ink);border:1px solid var(--line);border-radius:999px}
+.ac-wrap{position:relative}
+.ac{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:30;background:var(--card);
+  border:1px solid var(--line);border-radius:12px;overflow:hidden;box-shadow:0 12px 32px rgba(0,0,0,.18);display:none}
+.ac.open{display:block}
+.ac button{display:flex;width:100%;align-items:baseline;gap:8px;text-align:left;background:none;color:var(--ink);
+  border:0;border-radius:0;padding:11px 14px;min-height:44px;font-weight:400;font-size:1rem}
+.ac button .abbr{font-weight:700;color:var(--green-dark)}
+.ac button .dom{margin-left:auto;color:var(--muted);font-size:.88rem;flex:none}
+.ac button.sel,.ac button:hover{background:var(--green-soft)}
+.office-line{display:none;margin-top:14px;padding:12px 14px;background:var(--green-soft);border-radius:12px;font-size:1rem}
+.office-line.show{display:block}
+.office-line b{color:var(--green-dark)}
+a{color:var(--green-dark);font-weight:600}
+.status{margin-top:14px;font-size:1rem;display:none}
+.status.show{display:block}
+.status .spin{display:inline-block;width:16px;height:16px;border:2.5px solid var(--line);
+  border-top-color:var(--green);border-radius:50%;vertical-align:-3px;margin-right:8px;animation:sp 0.8s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion: reduce){.status .spin{animation:none}}
+.notice{border:1px solid var(--line);border-radius:12px;padding:14px;margin-top:12px}
+.notice h3{margin:0 0 4px;font-size:1.05rem;line-height:1.45}
+.notice .meta{color:var(--muted);font-size:.92rem;margin:0 0 8px}
+.notice .links{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:.96rem}
+.notice .links a{padding:6px 0}
+.tag{display:inline-block;padding:2px 10px;border-radius:999px;font-size:.86rem;font-weight:700;background:var(--chip);color:var(--muted)}
+.tag.ok{background:var(--green-soft);color:var(--green-dark)}
+.tag.warn{background:var(--amber-soft);color:var(--amber)}
+details.rolls{margin-top:10px}
+details.rolls summary{cursor:pointer;font-weight:600;color:var(--green-dark);padding:6px 0;min-height:36px}
+.rollgrid{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.rollgrid span{background:var(--chip);border-radius:8px;padding:3px 9px;font-size:.95rem;font-variant-numeric:tabular-nums}
+.rollgrid span.hit{background:var(--green);color:#fff;font-weight:700}
+@media (prefers-color-scheme: dark){.rollgrid span.hit{color:#06231a}}
+.answer{display:none;margin-top:16px;border-radius:14px;padding:16px;font-size:1.08rem}
+.answer.show{display:block}
+.answer .big{font-size:1.35rem;font-weight:800;margin:0 0 6px}
+.answer p{margin:4px 0}
+.answer.pass{background:var(--green-soft);border:1.5px solid var(--green)}
+.answer.pass .big{color:var(--green-dark)}
+.answer.fail{background:var(--red-soft);border:1.5px solid var(--red)}
+.answer.fail .big{color:var(--red)}
+.answer.warn{background:var(--amber-soft);border:1.5px solid var(--amber)}
+.answer.warn .big{color:var(--amber)}
+.blocked{display:none;margin-top:14px;background:var(--amber-soft);border:1.5px solid var(--amber);
+  border-radius:14px;padding:16px}
+.blocked.show{display:block}
+.blocked p{margin:4px 0 10px}
+.blocked .row{flex-wrap:wrap}
+footer{color:var(--muted);font-size:.92rem;padding:8px 2px 0}
+@media (max-width:520px){
+  .row{flex-direction:column}
+  .row button{width:100%}
+  h1{font-size:1.45rem}
+  .ac button .dom{display:none}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>সরকারি পরীক্ষার ফলাফল</h1>
+    <p>অফিসের নাম লিখলেই তার অফিসিয়াল নোটিশ বোর্ড থেকে ফলাফল এনে রোল দিয়ে যাচাই করা যাবে। লিংক দেওয়া লাগবে না।</p>
+  </header>
+
+  <section class="card" aria-labelledby="s1">
+    <h2 class="step" id="s1"><span class="num">১</span> অফিসের নাম লিখুন</h2>
+    <label for="officeInput">অফিসের নাম বা সংক্ষেপ</label>
+    <div class="row">
+      <div class="grow ac-wrap">
+        <input type="text" id="officeInput" autocomplete="off" placeholder="যেমন: SFDF, BPATC, বিপিএটিসি, স্বাস্থ্য অধিদপ্তর">
+        <div class="ac" id="acBox" role="listbox"></div>
+      </div>
+      <button type="button" id="officeBtn">ফলাফল আনুন</button>
+    </div>
+    <p class="hint">জেলা প্রশাসকের কার্যালয় হলে লিখুন dc + জেলার ইংরেজি নাম, যেমন: dcdhaka</p>
+    <div class="chips" id="quickChips"></div>
+    <div class="office-line" id="officeLine"></div>
+    <div class="status" id="loadStatus" role="status"></div>
+    <div class="blocked" id="blockedBox"></div>
+    <div id="noticeList"></div>
+  </section>
+
+  <section class="card" aria-labelledby="s2">
+    <h2 class="step" id="s2"><span class="num">২</span> রোল নম্বর বসান</h2>
+    <label for="rollInput">আপনার রোল নম্বর</label>
+    <div class="row">
+      <div class="grow">
+        <input type="text" id="rollInput" inputmode="numeric" autocomplete="off" placeholder="যেমন: ১২৩৪৫৬৭৮ অথবা 12345678">
+      </div>
+      <button type="button" id="rollBtn">যাচাই করুন</button>
+    </div>
+    <p class="hint">বাংলা বা ইংরেজি — যেকোনো সংখ্যায় লিখলেই চলবে।</p>
+    <div class="answer" id="answer" role="status"></div>
+  </section>
+
+  <footer>
+    <p>ফলাফল সরাসরি সংশ্লিষ্ট অফিসের অফিসিয়াল ওয়েবসাইটের নোটিশ বোর্ড ও তার PDF থেকে আনা হয়। চূড়ান্ত নিশ্চিত হতে অফিসিয়াল নোটিশটি দেখে নিন।</p>
+  </footer>
+</div>
+
+<script>
+"use strict";
+var OFFICES = [{"a": "SFDF", "b": "এসএফডিএফ", "n": "ক্ষুদ্র কৃষক উন্নয়ন ফাউন্ডেশন", "d": "sfdf.gov.bd"}, {"a": "BPATC", "b": "বিপিএটিসি", "n": "বাংলাদেশ লোক-প্রশাসন প্রশিক্ষণ কেন্দ্র", "d": "bpatc.gov.bd"}, {"a": "BPSC", "b": "বিপিএসসি", "n": "বাংলাদেশ সরকারী কর্ম কমিশন", "d": "bpsc.gov.bd"}, {"a": "MOPA", "b": "জনপ্রশাসন", "n": "জনপ্রশাসন মন্ত্রণালয়", "d": "mopa.gov.bd"}, {"a": "MOF", "b": "অর্থ মন্ত্রণালয়", "n": "অর্থ মন্ত্রণালয়", "d": "mof.gov.bd"}, {"a": "FD", "b": "অর্থ বিভাগ", "n": "অর্থ বিভাগ", "d": "fd.gov.bd"}, {"a": "ERD", "b": "ইআরডি", "n": "অর্থনৈতিক সম্পর্ক বিভাগ", "d": "erd.gov.bd"}, {"a": "IRD", "b": "অভ্যন্তরীণ সম্পদ", "n": "অভ্যন্তরীণ সম্পদ বিভাগ", "d": "ird.gov.bd"}, {"a": "NBR", "b": "এনবিআর", "n": "জাতীয় রাজস্ব বোর্ড", "d": "nbr.gov.bd"}, {"a": "CAG", "b": "সিএজি", "n": "মহাহিসাব নিরীক্ষক ও নিয়ন্ত্রকের কার্যালয়", "d": "cag.gov.bd"}, {"a": "SHED", "b": "মাধ্যমিক ও উচ্চ শিক্ষা বিভাগ", "n": "মাধ্যমিক ও উচ্চ শিক্ষা বিভাগ", "d": "shed.gov.bd"}, {"a": "TMED", "b": "কারিগরি ও মাদ্রাসা শিক্ষা", "n": "কারিগরি ও মাদ্রাসা শিক্ষা বিভাগ", "d": "tmed.gov.bd"}, {"a": "MOPME", "b": "প্রাথমিক ও গণশিক্ষা", "n": "প্রাথমিক ও গণশিক্ষা মন্ত্রণালয়", "d": "mopme.gov.bd"}, {"a": "DSHE", "b": "মাউশি", "n": "মাধ্যমিক ও উচ্চ শিক্ষা অধিদপ্তর", "d": "dshe.gov.bd"}, {"a": "DPE", "b": "প্রাথমিক শিক্ষা অধিদপ্তর", "n": "প্রাথমিক শিক্ষা অধিদপ্তর", "d": "dpe.gov.bd"}, {"a": "NTRCA", "b": "এনটিআরসিএ", "n": "বেসরকারি শিক্ষক নিবন্ধন ও প্রত্যয়ন কর্তৃপক্ষ", "d": "ntrca.gov.bd"}, {"a": "BANBEIS", "b": "ব্যানবেইস", "n": "বাংলাদেশ শিক্ষা তথ্য ও পরিসংখ্যান ব্যুরো", "d": "banbeis.gov.bd"}, {"a": "NAEM", "b": "নায়েম", "n": "জাতীয় শিক্ষা ব্যবস্থাপনা একাডেমি", "d": "naem.gov.bd"}, {"a": "DTE", "b": "কারিগরি শিক্ষা অধিদপ্তর", "n": "কারিগরি শিক্ষা অধিদপ্তর", "d": "dte.gov.bd"}, {"a": "BTEB", "b": "কারিগরি শিক্ষা বোর্ড", "n": "বাংলাদেশ কারিগরি শিক্ষা বোর্ড", "d": "bteb.gov.bd"}, {"a": "BMEB", "b": "মাদ্রাসা শিক্ষা বোর্ড", "n": "বাংলাদেশ মাদ্রাসা শিক্ষা বোর্ড", "d": "bmeb.gov.bd"}, {"a": "UGC", "b": "ইউজিসি", "n": "বিশ্ববিদ্যালয় মঞ্জুরি কমিশন", "d": "ugc.gov.bd"}, {"a": "Dhaka Board", "b": "ঢাকা শিক্ষা বোর্ড", "n": "মাধ্যমিক ও উচ্চ মাধ্যমিক শিক্ষা বোর্ড, ঢাকা", "d": "dhakaeducationboard.gov.bd"}, {"a": "Rajshahi Board", "b": "রাজশাহী শিক্ষা বোর্ড", "n": "মাধ্যমিক ও উচ্চ মাধ্যমিক শিক্ষা বোর্ড, রাজশাহী", "d": "rajshahieducationboard.gov.bd"}, {"a": "Comilla Board", "b": "কুমিল্লা শিক্ষা বোর্ড", "n": "মাধ্যমিক ও উচ্চ মাধ্যমিক শিক্ষা বোর্ড, কুমিল্লা", "d": "comillaeducationboard.gov.bd"}, {"a": "Jessore Board", "b": "যশোর শিক্ষা বোর্ড", "n": "মাধ্যমিক ও উচ্চ মাধ্যমিক শিক্ষা বোর্ড, যশোর", "d": "jessoreeducationboard.gov.bd"}, {"a": "Chittagong Board", "b": "চট্টগ্রাম শিক্ষা বোর্ড", "n": "মাধ্যমিক ও উচ্চ মাধ্যমিক শিক্ষা বোর্ড, চট্টগ্রাম", "d": "chittagongeducationboard.gov.bd"}, {"a": "Barisal Board", "b": "বরিশাল শিক্ষা বোর্ড", "n": "মাধ্যমিক ও উচ্চ মাধ্যমিক শিক্ষা বোর্ড, বরিশাল", "d": "barisaleducationboard.gov.bd"}, {"a": "Sylhet Board", "b": "সিলেট শিক্ষা বোর্ড", "n": "মাধ্যমিক ও উচ্চ মাধ্যমিক শিক্ষা বোর্ড, সিলেট", "d": "sylheteducationboard.gov.bd"}, {"a": "Dinajpur Board", "b": "দিনাজপুর শিক্ষা বোর্ড", "n": "মাধ্যমিক ও উচ্চ মাধ্যমিক শিক্ষা বোর্ড, দিনাজপুর", "d": "dinajpureducationboard.gov.bd"}, {"a": "Mymensingh Board", "b": "ময়মনসিংহ শিক্ষা বোর্ড", "n": "মাধ্যমিক ও উচ্চ মাধ্যমিক শিক্ষা বোর্ড, ময়মনসিংহ", "d": "mymensingheducationboard.gov.bd"}, {"a": "MOHFW", "b": "স্বাস্থ্য মন্ত্রণালয়", "n": "স্বাস্থ্য ও পরিবার কল্যাণ মন্ত্রণালয়", "d": "mohfw.gov.bd"}, {"a": "DGHS", "b": "স্বাস্থ্য অধিদপ্তর", "n": "স্বাস্থ্য অধিদপ্তর", "d": "dghs.gov.bd"}, {"a": "DGFP", "b": "পরিবার পরিকল্পনা", "n": "পরিবার পরিকল্পনা অধিদপ্তর", "d": "dgfp.gov.bd"}, {"a": "DGDA", "b": "ঔষধ প্রশাসন", "n": "ঔষধ প্রশাসন অধিদপ্তর", "d": "dgda.gov.bd"}, {"a": "DGNM", "b": "নার্সিং অধিদপ্তর", "n": "নার্সিং ও মিডওয়াইফারি অধিদপ্তর", "d": "dgnm.gov.bd"}, {"a": "MOHA", "b": "স্বরাষ্ট্র মন্ত্রণালয়", "n": "স্বরাষ্ট্র মন্ত্রণালয়", "d": "moha.gov.bd"}, {"a": "Police", "b": "বাংলাদেশ পুলিশ", "n": "বাংলাদেশ পুলিশ", "d": "police.gov.bd"}, {"a": "DMP", "b": "ডিএমপি", "n": "ঢাকা মেট্রোপলিটন পুলিশ", "d": "dmp.gov.bd"}, {"a": "Fire Service", "b": "ফায়ার সার্ভিস", "n": "ফায়ার সার্ভিস ও সিভিল ডিফেন্স অধিদপ্তর", "d": "fireservice.gov.bd"}, {"a": "Prison", "b": "কারা অধিদপ্তর", "n": "কারা অধিদপ্তর", "d": "prison.gov.bd"}, {"a": "DIP", "b": "পাসপোর্ট অধিদপ্তর", "n": "ইমিগ্রেশন ও পাসপোর্ট অধিদপ্তর", "d": "passport.gov.bd"}, {"a": "Ansar VDP", "b": "আনসার", "n": "আনসার ও গ্রাম প্রতিরক্ষা বাহিনী", "d": "ansarvdp.gov.bd"}, {"a": "MINLAW", "b": "আইন মন্ত্রণালয়", "n": "আইন ও বিচার বিভাগ", "d": "minlaw.gov.bd"}, {"a": "Supreme Court", "b": "সুপ্রিম কোর্ট", "n": "বাংলাদেশ সুপ্রিম কোর্ট", "d": "supremecourt.gov.bd"}, {"a": "MOAG", "b": "কৃষি মন্ত্রণালয়", "n": "কৃষি মন্ত্রণালয়", "d": "moag.gov.bd"}, {"a": "DAE", "b": "কৃষি সম্প্রসারণ", "n": "কৃষি সম্প্রসারণ অধিদপ্তর", "d": "dae.gov.bd"}, {"a": "BARC", "b": "বার্ক", "n": "বাংলাদেশ কৃষি গবেষণা কাউন্সিল", "d": "barc.gov.bd"}, {"a": "BARI", "b": "বারি", "n": "বাংলাদেশ কৃষি গবেষণা ইনস্টিটিউট", "d": "bari.gov.bd"}, {"a": "BRRI", "b": "ব্রি", "n": "বাংলাদেশ ধান গবেষণা ইনস্টিটিউট", "d": "brri.gov.bd"}, {"a": "DLS", "b": "প্রাণিসম্পদ অধিদপ্তর", "n": "প্রাণিসম্পদ অধিদপ্তর", "d": "dls.gov.bd"}, {"a": "DOF", "b": "মৎস্য অধিদপ্তর", "n": "মৎস্য অধিদপ্তর", "d": "fisheries.gov.bd"}, {"a": "BADC", "b": "বিএডিসি", "n": "বাংলাদেশ কৃষি উন্নয়ন কর্পোরেশন", "d": "badc.gov.bd"}, {"a": "DAM", "b": "কৃষি বিপণন", "n": "কৃষি বিপণন অধিদপ্তর", "d": "dam.gov.bd"}, {"a": "SRDI", "b": "মৃত্তিকা সম্পদ", "n": "মৃত্তিকা সম্পদ উন্নয়ন ইনস্টিটিউট", "d": "srdi.gov.bd"}, {"a": "LGED", "b": "এলজিইডি", "n": "স্থানীয় সরকার প্রকৌশল অধিদপ্তর", "d": "lged.gov.bd"}, {"a": "DPHE", "b": "জনস্বাস্থ্য প্রকৌশল", "n": "জনস্বাস্থ্য প্রকৌশল অধিদপ্তর", "d": "dphe.gov.bd"}, {"a": "PWD", "b": "গণপূর্ত অধিদপ্তর", "n": "গণপূর্ত অধিদপ্তর", "d": "pwd.gov.bd"}, {"a": "RHD", "b": "সড়ক ও জনপথ", "n": "সড়ক ও জনপথ অধিদপ্তর", "d": "rhd.gov.bd"}, {"a": "BRTA", "b": "বিআরটিএ", "n": "বাংলাদেশ সড়ক পরিবহন কর্তৃপক্ষ", "d": "brta.gov.bd"}, {"a": "BRTC", "b": "বিআরটিসি", "n": "বাংলাদেশ সড়ক পরিবহন কর্পোরেশন", "d": "brtc.gov.bd"}, {"a": "Railway", "b": "বাংলাদেশ রেলওয়ে", "n": "বাংলাদেশ রেলওয়ে", "d": "railway.gov.bd"}, {"a": "MOR", "b": "রেলপথ মন্ত্রণালয়", "n": "রেলপথ মন্ত্রণালয়", "d": "mor.gov.bd"}, {"a": "MOCAT", "b": "বিমান পরিবহন মন্ত্রণালয়", "n": "বেসামরিক বিমান পরিবহন ও পর্যটন মন্ত্রণালয়", "d": "mocat.gov.bd"}, {"a": "CAAB", "b": "সিভিল এভিয়েশন", "n": "বেসামরিক বিমান চলাচল কর্তৃপক্ষ", "d": "caab.gov.bd"}, {"a": "MOS", "b": "নৌপরিবহন মন্ত্রণালয়", "n": "নৌপরিবহন মন্ত্রণালয়", "d": "mos.gov.bd"}, {"a": "BIWTA", "b": "বিআইডব্লিউটিএ", "n": "বাংলাদেশ অভ্যন্তরীণ নৌপরিবহন কর্তৃপক্ষ", "d": "biwta.gov.bd"}, {"a": "CPA", "b": "চট্টগ্রাম বন্দর", "n": "চট্টগ্রাম বন্দর কর্তৃপক্ষ", "d": "cpa.gov.bd"}, {"a": "MPA", "b": "মোংলা বন্দর", "n": "মোংলা বন্দর কর্তৃপক্ষ", "d": "mpa.gov.bd"}, {"a": "BBA", "b": "সেতু কর্তৃপক্ষ", "n": "বাংলাদেশ সেতু কর্তৃপক্ষ", "d": "bba.gov.bd"}, {"a": "DMTCL", "b": "মেট্রোরেল", "n": "ঢাকা ম্যাস ট্রানজিট কোম্পানি লিমিটেড", "d": "dmtcl.gov.bd"}, {"a": "MPEMR", "b": "বিদ্যুৎ ও জ্বালানি মন্ত্রণালয়", "n": "বিদ্যুৎ, জ্বালানি ও খনিজ সম্পদ মন্ত্রণালয়", "d": "mpemr.gov.bd"}, {"a": "BPDB", "b": "বিউবো", "n": "বাংলাদেশ বিদ্যুৎ উন্নয়ন বোর্ড", "d": "bpdb.gov.bd"}, {"a": "DESCO", "b": "ডেসকো", "n": "ঢাকা ইলেকট্রিক সাপ্লাই কোম্পানি", "d": "desco.gov.bd"}, {"a": "DPDC", "b": "ডিপিডিসি", "n": "ঢাকা পাওয়ার ডিস্ট্রিবিউশন কোম্পানি", "d": "dpdc.gov.bd"}, {"a": "NESCO", "b": "নেসকো", "n": "নর্দার্ন ইলেকট্রিসিটি সাপ্লাই কোম্পানি", "d": "nesco.gov.bd"}, {"a": "PGCB", "b": "পিজিসিবি", "n": "পাওয়ার গ্রিড কোম্পানি অব বাংলাদেশ", "d": "pgcb.gov.bd"}, {"a": "BREB", "b": "পল্লী বিদ্যুতায়ন বোর্ড", "n": "বাংলাদেশ পল্লী বিদ্যুতায়ন বোর্ড", "d": "breb.gov.bd"}, {"a": "Petrobangla", "b": "পেট্রোবাংলা", "n": "বাংলাদেশ তেল, গ্যাস ও খনিজ সম্পদ কর্পোরেশন", "d": "petrobangla.gov.bd"}, {"a": "BAPEX", "b": "বাপেক্স", "n": "বাংলাদেশ পেট্রোলিয়াম এক্সপ্লোরেশন কোম্পানি", "d": "bapex.gov.bd"}, {"a": "BTRC", "b": "বিটিআরসি", "n": "বাংলাদেশ টেলিযোগাযোগ নিয়ন্ত্রণ কমিশন", "d": "btrc.gov.bd"}, {"a": "BCC", "b": "বিসিসি", "n": "বাংলাদেশ কম্পিউটার কাউন্সিল", "d": "bcc.gov.bd"}, {"a": "ICTD", "b": "আইসিটি বিভাগ", "n": "তথ্য ও যোগাযোগ প্রযুক্তি বিভাগ", "d": "ictd.gov.bd"}, {"a": "DOICT", "b": "আইসিটি অধিদপ্তর", "n": "তথ্য ও যোগাযোগ প্রযুক্তি অধিদপ্তর", "d": "doict.gov.bd"}, {"a": "a2i", "b": "এটুআই", "n": "এসপায়ার টু ইনোভেট", "d": "a2i.gov.bd"}, {"a": "Post", "b": "ডাক বিভাগ", "n": "বাংলাদেশ ডাক বিভাগ", "d": "post.gov.bd"}, {"a": "BTCL", "b": "বিটিসিএল", "n": "বাংলাদেশ টেলিকমিউনিকেশন্স কোম্পানি", "d": "btcl.gov.bd"}, {"a": "ECS", "b": "নির্বাচন কমিশন", "n": "বাংলাদেশ নির্বাচন কমিশন সচিবালয়", "d": "ecs.gov.bd"}, {"a": "ACC", "b": "দুদক", "n": "দুর্নীতি দমন কমিশন", "d": "acc.gov.bd"}, {"a": "NHRC", "b": "মানবাধিকার কমিশন", "n": "জাতীয় মানবাধিকার কমিশন", "d": "nhrc.gov.bd"}, {"a": "BBS", "b": "বিবিএস", "n": "বাংলাদেশ পরিসংখ্যান ব্যুরো", "d": "bbs.gov.bd"}, {"a": "IMED", "b": "আইএমইডি", "n": "বাস্তবায়ন পরিবীক্ষণ ও মূল্যায়ন বিভাগ", "d": "imed.gov.bd"}, {"a": "PlanDiv", "b": "পরিকল্পনা বিভাগ", "n": "পরিকল্পনা বিভাগ", "d": "plandiv.gov.bd"}, {"a": "MSW", "b": "সমাজকল্যাণ মন্ত্রণালয়", "n": "সমাজকল্যাণ মন্ত্রণালয়", "d": "msw.gov.bd"}, {"a": "DSS", "b": "সমাজসেবা অধিদপ্তর", "n": "সমাজসেবা অধিদপ্তর", "d": "dss.gov.bd"}, {"a": "MOWCA", "b": "মহিলা ও শিশু মন্ত্রণালয়", "n": "মহিলা ও শিশু বিষয়ক মন্ত্রণালয়", "d": "mowca.gov.bd"}, {"a": "DWA", "b": "মহিলা বিষয়ক অধিদপ্তর", "n": "মহিলা বিষয়ক অধিদপ্তর", "d": "dwa.gov.bd"}, {"a": "MOYSPORTS", "b": "যুব ও ক্রীড়া মন্ত্রণালয়", "n": "যুব ও ক্রীড়া মন্ত্রণালয়", "d": "moysports.gov.bd"}, {"a": "MOLE", "b": "শ্রম মন্ত্রণালয়", "n": "শ্রম ও কর্মসংস্থান মন্ত্রণালয়", "d": "mole.gov.bd"}, {"a": "DIFE", "b": "কলকারখানা পরিদর্শন", "n": "কলকারখানা ও প্রতিষ্ঠান পরিদর্শন অধিদপ্তর", "d": "dife.gov.bd"}, {"a": "BMET", "b": "বিএমইটি", "n": "জনশক্তি কর্মসংস্থান ও প্রশিক্ষণ ব্যুরো", "d": "bmet.gov.bd"}, {"a": "WEWB", "b": "ওয়েজ আর্নার্স", "n": "ওয়েজ আর্নার্স কল্যাণ বোর্ড", "d": "wewb.gov.bd"}, {"a": "MINLAND", "b": "ভূমি মন্ত্রণালয়", "n": "ভূমি মন্ত্রণালয়", "d": "minland.gov.bd"}, {"a": "DLRS", "b": "ভূমি রেকর্ড ও জরিপ", "n": "ভূমি রেকর্ড ও জরিপ অধিদপ্তর", "d": "dlrs.gov.bd"}, {"a": "MOWR", "b": "পানি সম্পদ মন্ত্রণালয়", "n": "পানি সম্পদ মন্ত্রণালয়", "d": "mowr.gov.bd"}, {"a": "BWDB", "b": "পানি উন্নয়ন বোর্ড", "n": "বাংলাদেশ পানি উন্নয়ন বোর্ড", "d": "bwdb.gov.bd"}, {"a": "WARPO", "b": "ওয়ারপো", "n": "পানি সম্পদ পরিকল্পনা সংস্থা", "d": "warpo.gov.bd"}, {"a": "MOEF", "b": "পরিবেশ মন্ত্রণালয়", "n": "পরিবেশ, বন ও জলবায়ু পরিবর্তন মন্ত্রণালয়", "d": "moef.gov.bd"}, {"a": "DOE", "b": "পরিবেশ অধিদপ্তর", "n": "পরিবেশ অধিদপ্তর", "d": "doe.gov.bd"}, {"a": "Forest", "b": "বন অধিদপ্তর", "n": "বন অধিদপ্তর", "d": "bforest.gov.bd"}, {"a": "MINCOM", "b": "বাণিজ্য মন্ত্রণালয়", "n": "বাণিজ্য মন্ত্রণালয়", "d": "mincom.gov.bd"}, {"a": "EPB", "b": "রপ্তানি উন্নয়ন ব্যুরো", "n": "রপ্তানি উন্নয়ন ব্যুরো", "d": "epb.gov.bd"}, {"a": "RJSC", "b": "আরজেএসসি", "n": "যৌথ মূলধন কোম্পানি ও ফার্মসমূহের পরিদপ্তর", "d": "rjsc.gov.bd"}, {"a": "DNCRP", "b": "ভোক্তা অধিকার", "n": "জাতীয় ভোক্তা অধিকার সংরক্ষণ অধিদপ্তর", "d": "dncrp.gov.bd"}, {"a": "TCB", "b": "টিসিবি", "n": "ট্রেডিং কর্পোরেশন অব বাংলাদেশ", "d": "tcb.gov.bd"}, {"a": "MOIND", "b": "শিল্প মন্ত্রণালয়", "n": "শিল্প মন্ত্রণালয়", "d": "moind.gov.bd"}, {"a": "BSTI", "b": "বিএসটিআই", "n": "বাংলাদেশ স্ট্যান্ডার্ডস অ্যান্ড টেস্টিং ইনস্টিটিউশন", "d": "bsti.gov.bd"}, {"a": "BSCIC", "b": "বিসিক", "n": "বাংলাদেশ ক্ষুদ্র ও কুটির শিল্প কর্পোরেশন", "d": "bscic.gov.bd"}, {"a": "BCIC", "b": "বিসিআইসি", "n": "বাংলাদেশ কেমিক্যাল ইন্ডাস্ট্রিজ কর্পোরেশন", "d": "bcic.gov.bd"}, {"a": "BEZA", "b": "বেজা", "n": "বাংলাদেশ অর্থনৈতিক অঞ্চল কর্তৃপক্ষ", "d": "beza.gov.bd"}, {"a": "BIDA", "b": "বিডা", "n": "বাংলাদেশ বিনিয়োগ উন্নয়ন কর্তৃপক্ষ", "d": "bida.gov.bd"}, {"a": "MOHPW", "b": "গৃহায়ন মন্ত্রণালয়", "n": "গৃহায়ন ও গণপূর্ত মন্ত্রণালয়", "d": "mohpw.gov.bd"}, {"a": "DGA", "b": "সরকারি আবাসন পরিদপ্তর", "n": "সরকারি আবাসন পরিদপ্তর", "d": "dga.gov.bd"}, {"a": "RAJUK", "b": "রাজউক", "n": "রাজধানী উন্নয়ন কর্তৃপক্ষ", "d": "rajuk.gov.bd"}, {"a": "CDA", "b": "চট্টগ্রাম উন্নয়ন কর্তৃপক্ষ", "n": "চট্টগ্রাম উন্নয়ন কর্তৃপক্ষ", "d": "cda.gov.bd"}, {"a": "KDA", "b": "খুলনা উন্নয়ন কর্তৃপক্ষ", "n": "খুলনা উন্নয়ন কর্তৃপক্ষ", "d": "kda.gov.bd"}, {"a": "LGD", "b": "স্থানীয় সরকার বিভাগ", "n": "স্থানীয় সরকার বিভাগ", "d": "lgd.gov.bd"}, {"a": "BRDB", "b": "বিআরডিবি", "n": "বাংলাদেশ পল্লী উন্নয়ন বোর্ড", "d": "brdb.gov.bd"}, {"a": "Coop", "b": "সমবায় অধিদপ্তর", "n": "সমবায় অধিদপ্তর", "d": "coop.gov.bd"}, {"a": "NILG", "b": "এনআইএলজি", "n": "জাতীয় স্থানীয় সরকার ইনস্টিটিউট", "d": "nilg.gov.bd"}, {"a": "DNCC", "b": "ঢাকা উত্তর সিটি", "n": "ঢাকা উত্তর সিটি কর্পোরেশন", "d": "dncc.gov.bd"}, {"a": "DSCC", "b": "ঢাকা দক্ষিণ সিটি", "n": "ঢাকা দক্ষিণ সিটি কর্পোরেশন", "d": "dscc.gov.bd"}, {"a": "CCC", "b": "চট্টগ্রাম সিটি", "n": "চট্টগ্রাম সিটি কর্পোরেশন", "d": "ccc.gov.bd"}, {"a": "KCC", "b": "খুলনা সিটি", "n": "খুলনা সিটি কর্পোরেশন", "d": "kcc.gov.bd"}, {"a": "RCC", "b": "রাজশাহী সিটি", "n": "রাজশাহী সিটি কর্পোরেশন", "d": "rcc.gov.bd"}, {"a": "SCC", "b": "সিলেট সিটি", "n": "সিলেট সিটি কর্পোরেশন", "d": "scc.gov.bd"}, {"a": "DWASA", "b": "ঢাকা ওয়াসা", "n": "ঢাকা পানি সরবরাহ ও পয়ঃনিষ্কাশন কর্তৃপক্ষ", "d": "dwasa.gov.bd"}, {"a": "CWASA", "b": "চট্টগ্রাম ওয়াসা", "n": "চট্টগ্রাম ওয়াসা", "d": "cwasa.gov.bd"}, {"a": "MOD", "b": "প্রতিরক্ষা মন্ত্রণালয়", "n": "প্রতিরক্ষা মন্ত্রণালয়", "d": "mod.gov.bd"}, {"a": "DGDP", "b": "ডিজিডিপি", "n": "প্রতিরক্ষা ক্রয় মহাপরিদপ্তর", "d": "dgdp.gov.bd"}, {"a": "MOFA", "b": "পররাষ্ট্র মন্ত্রণালয়", "n": "পররাষ্ট্র মন্ত্রণালয়", "d": "mofa.gov.bd"}, {"a": "MOI", "b": "তথ্য মন্ত্রণালয়", "n": "তথ্য ও সম্প্রচার মন্ত্রণালয়", "d": "moi.gov.bd"}, {"a": "PID", "b": "পিআইডি", "n": "প্রেস ইনফরমেশন ডিপার্টমেন্ট", "d": "pid.gov.bd"}, {"a": "BTV", "b": "বিটিভি", "n": "বাংলাদেশ টেলিভিশন", "d": "btv.gov.bd"}, {"a": "Betar", "b": "বাংলাদেশ বেতার", "n": "বাংলাদেশ বেতার", "d": "betar.gov.bd"}, {"a": "MORA", "b": "ধর্ম মন্ত্রণালয়", "n": "ধর্ম বিষয়ক মন্ত্রণালয়", "d": "mora.gov.bd"}, {"a": "Islamic Foundation", "b": "ইসলামিক ফাউন্ডেশন", "n": "ইসলামিক ফাউন্ডেশন", "d": "islamicfoundation.gov.bd"}, {"a": "MOLWA", "b": "মুক্তিযুদ্ধ মন্ত্রণালয়", "n": "মুক্তিযুদ্ধ বিষয়ক মন্ত্রণালয়", "d": "molwa.gov.bd"}, {"a": "MODMR", "b": "দুর্যোগ মন্ত্রণালয়", "n": "দুর্যোগ ব্যবস্থাপনা ও ত্রাণ মন্ত্রণালয়", "d": "modmr.gov.bd"}, {"a": "DDM", "b": "দুর্যোগ ব্যবস্থাপনা অধিদপ্তর", "n": "দুর্যোগ ব্যবস্থাপনা অধিদপ্তর", "d": "ddm.gov.bd"}, {"a": "BMD", "b": "আবহাওয়া অধিদপ্তর", "n": "বাংলাদেশ আবহাওয়া অধিদপ্তর", "d": "bmd.gov.bd"}, {"a": "MOFOOD", "b": "খাদ্য মন্ত্রণালয়", "n": "খাদ্য মন্ত্রণালয়", "d": "mofood.gov.bd"}, {"a": "DGFood", "b": "খাদ্য অধিদপ্তর", "n": "খাদ্য অধিদপ্তর", "d": "dgfood.gov.bd"}, {"a": "MOTJ", "b": "বস্ত্র ও পাট মন্ত্রণালয়", "n": "বস্ত্র ও পাট মন্ত্রণালয়", "d": "motj.gov.bd"}, {"a": "DOT", "b": "বস্ত্র অধিদপ্তর", "n": "বস্ত্র অধিদপ্তর", "d": "dot.gov.bd"}, {"a": "BJMC", "b": "পাটকল কর্পোরেশন", "n": "বাংলাদেশ পাটকল কর্পোরেশন", "d": "bjmc.gov.bd"}, {"a": "MOST", "b": "বিজ্ঞান ও প্রযুক্তি মন্ত্রণালয়", "n": "বিজ্ঞান ও প্রযুক্তি মন্ত্রণালয়", "d": "most.gov.bd"}, {"a": "BCSIR", "b": "বিসিএসআইআর", "n": "বাংলাদেশ বিজ্ঞান ও শিল্প গবেষণা পরিষদ", "d": "bcsir.gov.bd"}, {"a": "BAEC", "b": "পরমাণু শক্তি কমিশন", "n": "বাংলাদেশ পরমাণু শক্তি কমিশন", "d": "baec.gov.bd"}, {"a": "SPARRSO", "b": "স্পারসো", "n": "বাংলাদেশ মহাকাশ গবেষণা ও দূর অনুধাবন সংস্থা", "d": "sparrso.gov.bd"}, {"a": "Cabinet", "b": "মন্ত্রিপরিষদ বিভাগ", "n": "মন্ত্রিপরিষদ বিভাগ", "d": "cabinet.gov.bd"}, {"a": "PMO", "b": "প্রধানমন্ত্রীর কার্যালয়", "n": "প্রধানমন্ত্রীর কার্যালয়", "d": "pmo.gov.bd"}, {"a": "Parliament", "b": "জাতীয় সংসদ", "n": "বাংলাদেশ জাতীয় সংসদ", "d": "parliament.gov.bd"}, {"a": "NGOAB", "b": "এনজিও ব্যুরো", "n": "এনজিও বিষয়ক ব্যুরো", "d": "ngoab.gov.bd"}, {"a": "BARD", "b": "বার্ড", "n": "বাংলাদেশ পল্লী উন্নয়ন একাডেমি", "d": "bard.gov.bd"}, {"a": "MOCA", "b": "সংস্কৃতি মন্ত্রণালয়", "n": "সংস্কৃতি বিষয়ক মন্ত্রণালয়", "d": "moca.gov.bd"}, {"a": "Shilpakala", "b": "শিল্পকলা একাডেমি", "n": "বাংলাদেশ শিল্পকলা একাডেমি", "d": "shilpakala.gov.bd"}, {"a": "Archaeology", "b": "প্রত্নতত্ত্ব অধিদপ্তর", "n": "প্রত্নতত্ত্ব অধিদপ্তর", "d": "archaeology.gov.bd"}, {"a": "Public Library", "b": "গণগ্রন্থাগার অধিদপ্তর", "n": "গণগ্রন্থাগার অধিদপ্তর", "d": "publiclibrary.gov.bd"}, {"a": "MOCHTA", "b": "পার্বত্য চট্টগ্রাম মন্ত্রণালয়", "n": "পার্বত্য চট্টগ্রাম বিষয়ক মন্ত্রণালয়", "d": "mochta.gov.bd"}, {"a": "Parjatan", "b": "পর্যটন কর্পোরেশন", "n": "বাংলাদেশ পর্যটন কর্পোরেশন", "d": "parjatan.gov.bd"}, {"a": "Dhaka Division", "b": "ঢাকা বিভাগ", "n": "বিভাগীয় কমিশনারের কার্যালয়, ঢাকা", "d": "dhakadiv.gov.bd"}, {"a": "Chittagong Division", "b": "চট্টগ্রাম বিভাগ", "n": "বিভাগীয় কমিশনারের কার্যালয়, চট্টগ্রাম", "d": "chittagongdiv.gov.bd"}, {"a": "Rajshahi Division", "b": "রাজশাহী বিভাগ", "n": "বিভাগীয় কমিশনারের কার্যালয়, রাজশাহী", "d": "rajshahidiv.gov.bd"}, {"a": "Khulna Division", "b": "খুলনা বিভাগ", "n": "বিভাগীয় কমিশনারের কার্যালয়, খুলনা", "d": "khulnadiv.gov.bd"}, {"a": "Barisal Division", "b": "বরিশাল বিভাগ", "n": "বিভাগীয় কমিশনারের কার্যালয়, বরিশাল", "d": "barisaldiv.gov.bd"}, {"a": "Sylhet Division", "b": "সিলেট বিভাগ", "n": "বিভাগীয় কমিশনারের কার্যালয়, সিলেট", "d": "sylhetdiv.gov.bd"}, {"a": "Rangpur Division", "b": "রংপুর বিভাগ", "n": "বিভাগীয় কমিশনারের কার্যালয়, রংপুর", "d": "rangpurdiv.gov.bd"}, {"a": "Mymensingh Division", "b": "ময়মনসিংহ বিভাগ", "n": "বিভাগীয় কমিশনারের কার্যালয়, ময়মনসিংহ", "d": "mymensinghdiv.gov.bd"}, {"a": "DC Dhaka", "b": "জেলা প্রশাসক ঢাকা", "n": "জেলা প্রশাসকের কার্যালয়, ঢাকা", "d": "dcdhaka.gov.bd"}, {"a": "DC Chittagong", "b": "জেলা প্রশাসক চট্টগ্রাম", "n": "জেলা প্রশাসকের কার্যালয়, চট্টগ্রাম", "d": "dcchittagong.gov.bd"}];
+var BN = "০১২৩৪৫৬৭৮৯";
+function toEn(s){ return String(s||"").replace(/[০-৯]/g,function(c){return BN.indexOf(c);}); }
+function toBn(s){ return String(s).replace(/[0-9]/g,function(c){return BN[+c];}); }
+function esc(s){ return String(s||"").replace(/[&<>"']/g,function(c){
+  return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+
+var state = { office:null, notices:[], loadState:"idle", searchedRoll:"" };
+var $ = function(id){ return document.getElementById(id); };
+var officeInput=$("officeInput"), acBox=$("acBox"), officeLine=$("officeLine"),
+    loadStatus=$("loadStatus"), blockedBox=$("blockedBox"), noticeList=$("noticeList"),
+    rollInput=$("rollInput"), answer=$("answer");
+
+/* ---------- office directory / autocomplete ---------- */
+function officeMatches(q){
+  q = q.trim().toLowerCase();
+  if(!q) return [];
+  var starts=[], contains=[];
+  OFFICES.forEach(function(o){
+    var fields=[o.a.toLowerCase(), o.b, o.n, o.d];
+    var hit=false, start=false;
+    fields.forEach(function(f){
+      if(f.toLowerCase().indexOf(q)>-1) hit=true;
+      if(f.toLowerCase().indexOf(q)===0) start=true;
+    });
+    if(start) starts.push(o); else if(hit) contains.push(o);
+  });
+  return starts.concat(contains).slice(0,8);
+}
+function resolveOffice(q){
+  q = q.trim();
+  if(!q) return null;
+  var low = q.toLowerCase().replace(/^https?:\/\//,"").replace(/\/.*$/,"");
+  var i,o;
+  for(i=0;i<OFFICES.length;i++){ o=OFFICES[i];
+    if(o.a.toLowerCase()===q.toLowerCase() || o.b===q || o.n===q || o.d===low) return o; }
+  if(/^[a-z0-9-]+\.gov\.bd$/.test(low) || /^[a-z0-9-]+\.[a-z0-9-]+\.gov\.bd$/.test(low))
+    return {a:low.split(".")[0].toUpperCase(), b:"", n:low, d:low};
+  if(/^[a-z][a-z0-9-]*$/i.test(q))
+    return {a:q.toUpperCase(), b:"", n:q.toUpperCase(), d:q.toLowerCase()+".gov.bd", guessed:true};
+  var m = officeMatches(q);
+  return m.length ? m[0] : null;
+}
+var acItems=[], acSel=-1;
+function showAc(){
+  acItems = officeMatches(officeInput.value); acSel=-1;
+  if(!acItems.length){ acBox.className="ac"; acBox.innerHTML=""; return; }
+  acBox.innerHTML = acItems.map(function(o,i){
+    return '<button type="button" role="option" data-i="'+i+'"><span class="abbr">'+esc(o.a)+
+      '</span><span>'+esc(o.n)+'</span><span class="dom">'+esc(o.d)+'</span></button>';
+  }).join("");
+  acBox.className="ac open";
+  Array.prototype.forEach.call(acBox.querySelectorAll("button"),function(btn){
+    btn.addEventListener("mousedown",function(ev){
+      ev.preventDefault(); pickOffice(acItems[+btn.getAttribute("data-i")]);
+    });
+  });
+}
+function hideAc(){ acBox.className="ac"; acBox.innerHTML=""; acItems=[]; acSel=-1; }
+officeInput.addEventListener("input",showAc);
+officeInput.addEventListener("focus",showAc);
+officeInput.addEventListener("blur",function(){ setTimeout(hideAc,150); });
+officeInput.addEventListener("keydown",function(ev){
+  if(ev.key==="ArrowDown"||ev.key==="ArrowUp"){
+    if(!acItems.length) return;
+    ev.preventDefault();
+    acSel = ev.key==="ArrowDown" ? Math.min(acSel+1,acItems.length-1) : Math.max(acSel-1,0);
+    Array.prototype.forEach.call(acBox.querySelectorAll("button"),function(btn,i){
+      btn.className = i===acSel ? "sel" : "";
+    });
+  } else if(ev.key==="Enter"){
+    ev.preventDefault();
+    if(acSel>=0 && acItems[acSel]) pickOffice(acItems[acSel]);
+    else submitOffice();
+  } else if(ev.key==="Escape"){ hideAc(); }
+});
+function pickOffice(o){
+  officeInput.value = o.a;
+  hideAc();
+  startOffice(o);
+}
+function submitOffice(){
+  var o = resolveOffice(officeInput.value);
+  if(!o){
+    officeLine.className="office-line show";
+    officeLine.innerHTML="এই নামে কোনো অফিস চেনা যাচ্ছে না। ইংরেজি সংক্ষেপ লিখে দেখুন — যেমন SFDF, BPATC, BPSC।";
+    return;
+  }
+  hideAc();
+  startOffice(o);
+}
+$("officeBtn").addEventListener("click",submitOffice);
+
+["SFDF","BPATC","BPSC","DGHS","NTRCA","LGED","BRTA","DPE"].forEach(function(a){
+  var b=document.createElement("button"); b.type="button"; b.textContent=a;
+  b.addEventListener("click",function(){ officeInput.value=a; submitOffice(); });
+  $("quickChips").appendChild(b);
+});
+
+/* ---------- live fetching ---------- */
+function fetchWithTimeout(url, ms, asBuffer){
+  var ctrl = ("AbortController" in window) ? new AbortController() : null;
+  var timer = ctrl ? setTimeout(function(){ ctrl.abort(); }, ms) : null;
+  var opts = { method:"GET", credentials:"omit" };
+  if(ctrl) opts.signal = ctrl.signal;
+  return fetch(url, opts).then(function(r){
+    if(timer) clearTimeout(timer);
+    if(!r.ok) throw new Error("HTTP "+r.status);
+    return asBuffer ? r.arrayBuffer() : r.text();
+  }, function(e){ if(timer) clearTimeout(timer); throw e; });
+}
+/* Direct first; if the browser blocks it (CORS) or the site refuses,
+   retry through public CORS relays. Roll numbers never leave this page. */
+var RELAYS = [
+  function(u){ return u; },
+  function(u){ return "https://api.allorigins.win/raw?url="+encodeURIComponent(u); },
+  function(u){ return "https://api.codetabs.com/v1/proxy?quest="+encodeURIComponent(u); },
+  function(u){ return "https://api.cors.lol/?url="+encodeURIComponent(u); }
+];
+function fetchLive(url, asBuffer, validate){
+  var attempt = function(i){
+    if(i>=RELAYS.length) return Promise.reject(new Error("blocked"));
+    return fetchWithTimeout(RELAYS[i](url), i===0?15000:20000, asBuffer).then(function(data){
+      if(validate && !validate(data)) throw new Error("unexpected");
+      return data;
+    }).catch(function(){ return attempt(i+1); });
+  };
+  return attempt(0);
+}
+
+function dateKey(d){
+  var m=toEn(d||"").match(/(\d{1,2})[-\/](\d{1,2})[-\/](\d{4})/);
+  return m ? (+m[3])*10000+(+m[2])*100+(+m[1]) : 0;
+}
+var RESULT_RE = /ফলাফল|উত্তীর্ণ|মেধা\s*তালিকা|চূড়ান্ত\s*তালিকা|result|merit\s*list/i;
+function parseNotices(html, domain){
+  var doc = new DOMParser().parseFromString(html,"text/html");
+  var out=[], seen={};
+  var rows = doc.querySelectorAll("tr");
+  Array.prototype.forEach.call(rows,function(tr){
+    var titleCell = tr.querySelector('[data-column="title"]');
+    var detailA = tr.querySelector('a[href*="/pages/notices/"]');
+    if(!titleCell && !detailA) return;
+    var title = titleCell ? titleCell.textContent.trim() : "";
+    if(!title && detailA) title = detailA.textContent.trim();
+    if(!title || title==="দেখুন") return;
+    var dateCell = tr.querySelector('[data-column="publish_date"]');
+    var date = dateCell ? dateCell.textContent.trim() : "";
+    var pdfA = tr.querySelector('a[href$=".pdf"], a[href*=".pdf?"]');
+    var detail = detailA ? new URL(detailA.getAttribute("href"), "https://"+domain+"/").href : "";
+    var key = detail || title;
+    if(seen[key]) return; seen[key]=1;
+    out.push({ title:title, date:date, detail:detail,
+               pdf: pdfA ? pdfA.href : "", rolls:null, status:"pending" });
+  });
+  if(!out.length){
+    Array.prototype.forEach.call(doc.querySelectorAll('a[href*="/pages/notices/"]'),function(a){
+      var t=a.textContent.trim();
+      if(!t || t==="দেখুন") return;
+      var href=new URL(a.getAttribute("href"),"https://"+domain+"/").href;
+      if(seen[href]) return; seen[href]=1;
+      out.push({title:t,date:"",detail:href,pdf:"",rolls:null,status:"pending"});
+    });
+  }
+  return out;
+}
+
+/* ---------- PDF roll extraction (pdf.js from CDN; page is online anyway) ---------- */
+var pdfJsPromise=null;
+function loadPdfJs(){
+  if(window.pdfjsLib) return Promise.resolve(window.pdfjsLib);
+  if(pdfJsPromise) return pdfJsPromise;
+  var cdns=[
+    "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js",
+    "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"
+  ];
+  pdfJsPromise = new Promise(function(resolve,reject){
+    var i=0;
+    (function next(){
+      if(i>=cdns.length){ reject(new Error("pdfjs")); return; }
+      var s=document.createElement("script");
+      s.src=cdns[i];
+      s.onload=function(){
+        if(window.pdfjsLib){
+          window.pdfjsLib.GlobalWorkerOptions.workerSrc =
+            cdns[i].replace("pdf.min.js","pdf.worker.min.js");
+          resolve(window.pdfjsLib);
+        } else { i++; next(); }
+      };
+      s.onerror=function(){ i++; next(); };
+      document.head.appendChild(s);
+    })();
+  });
+  return pdfJsPromise;
+}
+function rollsFromText(text){
+  var en = toEn(text);
+  var found={}, out=[];
+  var re=/\d{6,10}/g, m;
+  while((m=re.exec(en))!==null){
+    var before=en.charAt(m.index-1), after=en.charAt(m.index+m[0].length);
+    if(/\d/.test(before)||/\d/.test(after)) continue; /* part of a longer number */
+    if(!found[m[0]]){ found[m[0]]=1; out.push(m[0]); }
+  }
+  return out;
+}
+function extractRollsFromPdf(pdfUrl){
+  return Promise.all([ loadPdfJs(), fetchLive(pdfUrl,true,function(b){ return b && b.byteLength>500; }) ])
+  .then(function(parts){
+    var pdfjs=parts[0], buf=parts[1];
+    return pdfjs.getDocument({data:new Uint8Array(buf)}).promise;
+  }).then(function(pdf){
+    var pages=[];
+    for(var p=1;p<=pdf.numPages;p++) pages.push(p);
+    return pages.reduce(function(chain,p){
+      return chain.then(function(acc){
+        return pdf.getPage(p).then(function(page){ return page.getTextContent(); })
+        .then(function(tc){
+          acc.push(tc.items.map(function(it){return it.str;}).join(" "));
+          return acc;
+        });
+      });
+    },Promise.resolve([]));
+  }).then(function(texts){ return rollsFromText(texts.join("\n")); });
+}
+function findPdfOnDetail(detailUrl){
+  return fetchLive(detailUrl,false,function(h){ return h && h.length>500; }).then(function(html){
+    var doc=new DOMParser().parseFromString(html,"text/html");
+    var a=doc.querySelector('a[href$=".pdf"], a[href*=".pdf?"]');
+    return a ? a.href : "";
+  }).catch(function(){ return ""; });
+}
+
+/* ---------- office flow ---------- */
+function setStatus(html){ loadStatus.innerHTML=html; loadStatus.className="status show"; }
+function startOffice(o){
+  state.office=o; state.notices=[]; state.loadState="loading"; state.searchedRoll="";
+  answer.className="answer"; answer.innerHTML="";
+  blockedBox.className="blocked"; blockedBox.innerHTML="";
+  noticeList.innerHTML="";
+  var board="https://"+o.d+"/pages/notices";
+  officeLine.className="office-line show";
+  officeLine.innerHTML="<b>"+esc(o.n)+"</b> — "+esc(o.d)+
+    ' &nbsp;·&nbsp; <a href="'+board+'" target="_blank" rel="noopener">অফিসিয়াল নোটিশ বোর্ড</a>'+
+    (o.guessed ? '<br><span class="hint">নাম থেকে ওয়েবসাইটটি অনুমান করা হয়েছে: '+esc(o.d)+'</span>' : "");
+  setStatus('<span class="spin"></span>'+esc(o.d)+' -এর নোটিশ বোর্ড থেকে ফলাফল আনা হচ্ছে…');
+  var listUrl="https://"+o.d+"/pages/notices?page=1&page_size=50";
+  fetchLive(listUrl,false,function(h){ return h && h.indexOf("notices")>-1 && h.length>2000; })
+  .then(function(html){
+    if(state.office!==o) return;
+    var all=parseNotices(html,o.d);
+    var results=all.filter(function(n){ return RESULT_RE.test(n.title); });
+    results.sort(function(x,y){ return dateKey(y.date)-dateKey(x.date); });
+    results=results.slice(0,8);
+    if(!results.length){
+      state.loadState="none";
+      setStatus("নোটিশ বোর্ড পাওয়া গেছে, কিন্তু সাম্প্রতিক নোটিশের মধ্যে ফলাফলের কোনো নোটিশ পাওয়া যায়নি। "+
+        '<a href="'+board+'" target="_blank" rel="noopener">নোটিশ বোর্ডে নিজে দেখুন</a>');
+      return;
+    }
+    state.notices=results; state.loadState="reading";
+    setStatus("ফলাফলের "+toBn(results.length)+"টি নোটিশ পাওয়া গেছে। PDF থেকে রোল পড়া হচ্ছে…");
+    renderNotices();
+    var chain=Promise.resolve();
+    results.forEach(function(n){
+      chain=chain.then(function(){
+        if(state.office!==o) return;
+        var getPdf = n.pdf ? Promise.resolve(n.pdf)
+                           : (n.detail ? findPdfOnDetail(n.detail) : Promise.resolve(""));
+        return getPdf.then(function(pdf){
+          n.pdf=pdf||n.pdf;
+          if(!n.pdf){ n.status="nopdf"; renderNotices(); return; }
+          return extractRollsFromPdf(n.pdf).then(function(rolls){
+            n.rolls=rolls;
+            n.status = rolls.length ? "done" : "unreadable";
+            renderNotices();
+          }).catch(function(){ n.status="failed"; renderNotices(); });
+        });
+      });
+    });
+    return chain.then(function(){
+      if(state.office!==o) return;
+      state.loadState="done";
+      var readable=state.notices.filter(function(n){return n.status==="done";}).length;
+      if(readable){
+        setStatus("ফলাফল আনা শেষ। এখন নিচে রোল নম্বর বসিয়ে যাচাই করুন।");
+        rollInput.focus();
+      } else {
+        setStatus("ফলাফলের নোটিশ পাওয়া গেছে, কিন্তু PDF থেকে রোল পড়া যায়নি (স্ক্যান করা ছবি বা পুরোনো ফন্ট হতে পারে)। নিচের অফিসিয়াল PDF খুলে দেখুন।");
+      }
+      if(state.searchedRoll) checkRoll();
+    });
+  })
+  .catch(function(){
+    if(state.office!==o) return;
+    state.loadState="blocked";
+    loadStatus.className="status"; loadStatus.innerHTML="";
+    blockedBox.className="blocked show";
+    blockedBox.innerHTML=
+      "<p><b>⚠️ সরাসরি আনা যায়নি।</b> "+esc(o.d)+" -এর নোটিশ বোর্ডে এই ব্রাউজার থেকে সংযোগ করা যাচ্ছে না "+
+      "(সাইটটি বাইরে থেকে পড়ার অনুমতি দেয় না, অথবা সংযোগ আটকে গেছে)। ভুল ফলাফল দেখানোর বদলে এখানেই থামা হলো।</p>"+
+      '<div class="row"><button type="button" id="retryBtn">আবার চেষ্টা করুন</button>'+
+      '<a href="'+board+'" target="_blank" rel="noopener" style="align-self:center;padding:10px 0">অফিসিয়াল নোটিশ বোর্ড খুলুন</a></div>'+
+      '<p class="hint" style="margin-top:14px">নোটিশ বোর্ড থেকে ফলাফলের PDF-এর লিংকটি কপি করে এখানে দিলে সেখান থেকেই রোল যাচাই করা যাবে (ঐচ্ছিক):</p>'+
+      '<div class="row"><div class="grow"><input type="text" id="pdfLinkInput" placeholder="PDF-এর লিংক বসান"></div>'+
+      '<button type="button" class="secondary" id="pdfLinkBtn">PDF থেকে যাচাই</button></div>';
+    $("retryBtn").addEventListener("click",function(){ startOffice(o); });
+    $("pdfLinkBtn").addEventListener("click",function(){
+      var link=$("pdfLinkInput").value.trim();
+      if(!/^https?:\/\//i.test(link)) return;
+      state.notices=[{title:"আপনার দেওয়া PDF",date:"",detail:"",pdf:link,rolls:null,status:"pending"}];
+      state.loadState="reading";
+      blockedBox.className="blocked"; blockedBox.innerHTML="";
+      setStatus('<span class="spin"></span>PDF থেকে রোল পড়া হচ্ছে…');
+      renderNotices();
+      extractRollsFromPdf(link).then(function(rolls){
+        state.notices[0].rolls=rolls;
+        state.notices[0].status=rolls.length?"done":"unreadable";
+        state.loadState="done";
+        setStatus(rolls.length?"PDF পড়া শেষ। এখন রোল বসিয়ে যাচাই করুন।":"এই PDF থেকে রোল পড়া যায়নি।");
+        renderNotices();
+        if(state.searchedRoll) checkRoll();
+      }).catch(function(){
+        state.notices[0].status="failed"; state.loadState="done";
+        setStatus("PDF-টি আনা যায়নি। লিংকটি ঠিক আছে কিনা দেখুন।");
+        renderNotices();
+      });
+    });
+  });
+}
+function renderNotices(){
+  noticeList.innerHTML = state.notices.map(function(n,i){
+    var tag;
+    if(n.status==="done") tag='<span class="tag ok">উত্তীর্ণ '+toBn(n.rolls.length)+' জন</span>';
+    else if(n.status==="pending") tag='<span class="tag">রোল পড়া হচ্ছে…</span>';
+    else if(n.status==="nopdf") tag='<span class="tag warn">PDF পাওয়া যায়নি</span>';
+    else if(n.status==="unreadable") tag='<span class="tag warn">PDF থেকে রোল পড়া যায়নি</span>';
+    else tag='<span class="tag warn">PDF আনা যায়নি</span>';
+    var links="";
+    if(n.detail) links+='<a href="'+esc(n.detail)+'" target="_blank" rel="noopener">অফিসিয়াল নোটিশ</a>';
+    if(n.pdf) links+='<a href="'+esc(n.pdf)+'" target="_blank" rel="noopener">ফলাফলের PDF</a>';
+    var rollsHtml="";
+    if(n.status==="done"){
+      rollsHtml='<details class="rolls"><summary>উত্তীর্ণদের রোল তালিকা দেখুন ('+toBn(n.rolls.length)+'টি)</summary>'+
+        '<div class="rollgrid">'+n.rolls.map(function(r){
+          return '<span'+(r===state.searchedRoll?' class="hit"':'')+'>'+toBn(r)+'</span>';
+        }).join("")+'</div></details>';
+    }
+    return '<article class="notice"><h3>'+esc(n.title)+'</h3>'+
+      '<p class="meta">'+(n.date?esc(n.date)+' &nbsp;·&nbsp; ':"")+tag+'</p>'+
+      (links?'<div class="links">'+links+'</div>':"")+rollsHtml+'</article>';
+  }).join("");
+}
+
+/* ---------- roll checking ---------- */
+function checkRoll(){
+  var raw=rollInput.value.trim();
+  var roll=toEn(raw).replace(/[\s-]/g,"");
+  if(!roll){ return; }
+  state.searchedRoll=roll;
+  function show(kind,html){ answer.className="answer show "+kind; answer.innerHTML=html; }
+  if(!/^\d+$/.test(roll)){
+    show("warn",'<p class="big">⚠️ রোল নম্বরটি ঠিকমতো লিখুন</p><p>শুধু সংখ্যা বসান — বাংলা বা ইংরেজি যেকোনোটা চলবে।</p>');
+    return;
+  }
+  if(!state.office){
+    show("warn",'<p class="big">⚠️ আগে অফিস বাছুন</p><p>উপরে অফিসের নাম লিখে ফলাফল আনুন, তারপর রোল যাচাই করুন।</p>');
+    return;
+  }
+  if(state.loadState==="loading"||state.loadState==="reading"){
+    show("warn",'<p class="big">⏳ ফলাফল আনা হচ্ছে…</p><p>আনা শেষ হলেই রোল <b>'+toBn(roll)+'</b> যাচাই করে জানানো হবে।</p>');
+    return;
+  }
+  var board="https://"+state.office.d+"/pages/notices";
+  if(state.loadState==="blocked"||state.loadState==="none"||!state.notices.length){
+    show("warn",'<p class="big">⚠️ যাচাই করা যায়নি</p><p>'+esc(state.office.n)+
+      '-এর ফলাফল এখনো আনা যায়নি, তাই রোল <b>'+toBn(roll)+'</b> সম্পর্কে নিশ্চিত কিছু বলা যাচ্ছে না। '+
+      '<a href="'+board+'" target="_blank" rel="noopener">অফিসিয়াল নোটিশ বোর্ডে দেখুন</a></p>');
+    return;
+  }
+  var hit=null;
+  state.notices.forEach(function(n){
+    if(n.status==="done" && n.rolls.indexOf(roll)>-1) hit=n;
+  });
+  renderNotices();
+  if(hit){
+    show("pass",'<p class="big">✅ উত্তীর্ণ!</p><p>রোল <b>'+toBn(roll)+'</b> উত্তীর্ণদের তালিকায় আছে।</p>'+
+      '<p><b>'+esc(hit.title)+'</b>'+(hit.date?' ('+esc(hit.date)+')':"")+'</p>'+
+      '<p>'+(hit.detail?'<a href="'+esc(hit.detail)+'" target="_blank" rel="noopener">অফিসিয়াল নোটিশ</a> &nbsp; ':"")+
+      (hit.pdf?'<a href="'+esc(hit.pdf)+'" target="_blank" rel="noopener">ফলাফলের PDF</a>':"")+'</p>');
+    return;
+  }
+  var unread=state.notices.filter(function(n){return n.status!=="done";});
+  var readable=state.notices.filter(function(n){return n.status==="done";});
+  if(!readable.length){
+    show("warn",'<p class="big">⚠️ যাচাই করা যায়নি</p><p>ফলাফলের নোটিশ পাওয়া গেছে, কিন্তু কোনো PDF থেকেই রোল পড়া যায়নি। '+
+      'উপরের অফিসিয়াল PDF খুলে রোল <b>'+toBn(roll)+'</b> মিলিয়ে দেখুন।</p>');
+  } else if(unread.length){
+    show("warn",'<p class="big">⚠️ পড়া যাওয়া তালিকায় পাওয়া যায়নি</p><p>রোল <b>'+toBn(roll)+'</b> যে '+
+      toBn(readable.length)+'টি ফলাফলের তালিকা পড়া গেছে সেগুলোতে নেই। তবে আরও '+toBn(unread.length)+
+      'টি নোটিশের PDF পড়া যায়নি — সেগুলোর অফিসিয়াল PDF খুলে দেখে নিন।</p>');
+  } else {
+    show("fail",'<p class="big">❌ পাওয়া যায়নি</p><p>রোল <b>'+toBn(roll)+'</b> '+
+      esc(state.office.n)+'-এর সাম্প্রতিক '+toBn(readable.length)+
+      'টি ফলাফলের উত্তীর্ণ তালিকার কোনোটিতেই নেই। রোল নম্বরটি আবার মিলিয়ে দেখুন।</p>');
+  }
+}
+$("rollBtn").addEventListener("click",checkRoll);
+rollInput.addEventListener("keydown",function(ev){ if(ev.key==="Enter") checkRoll(); });
+</script>
+</body>
+</html>
