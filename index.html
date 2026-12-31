@@ -445,30 +445,55 @@ function loadTesseract(){
   return tessPromise;
 }
 /* Scanned PDFs have no text layer: render each page and OCR the digits. */
+function ocrPass(pdf,Tesseract,lang,params){
+  return Tesseract.createWorker(lang).then(function(worker){
+    return worker.setParameters(params).then(function(){
+      var pages=[];
+      for(var p=1;p<=Math.min(pdf.numPages,20);p++) pages.push(p);
+      return pages.reduce(function(chain,p){
+        return chain.then(function(acc){
+          return pdf.getPage(p).then(function(page){
+            var viewport=page.getViewport({scale:3});
+            var canvas=document.createElement("canvas");
+            canvas.width=viewport.width; canvas.height=viewport.height;
+            var ctx=canvas.getContext("2d");
+            ctx.fillStyle="#fff"; ctx.fillRect(0,0,canvas.width,canvas.height);
+            return page.render({canvasContext:ctx,viewport:viewport}).promise
+            .then(function(){ return worker.recognize(canvas); })
+            .then(function(res){ acc.push(res.data.text||""); return acc; });
+          });
+        });
+      },Promise.resolve([]));
+    }).then(function(texts){
+      return worker.terminate().then(function(){ return rollsFromText(texts.join("\n")); });
+    }).catch(function(err){
+      return worker.terminate().catch(function(){}).then(function(){ throw err; });
+    });
+  });
+}
 function ocrRolls(pdf){
   return loadTesseract().then(function(Tesseract){
-    return Tesseract.createWorker("ben+eng").then(function(worker){
-      return worker.setParameters({ tessedit_char_whitelist:"0123456789,০১২৩৪৫৬৭৮৯" })
-      .then(function(){
-        var pages=[];
-        for(var p=1;p<=Math.min(pdf.numPages,20);p++) pages.push(p);
-        return pages.reduce(function(chain,p){
-          return chain.then(function(acc){
-            return pdf.getPage(p).then(function(page){
-              var viewport=page.getViewport({scale:3});
-              var canvas=document.createElement("canvas");
-              canvas.width=viewport.width; canvas.height=viewport.height;
-              return page.render({canvasContext:canvas.getContext("2d"),viewport:viewport}).promise
-              .then(function(){ return worker.recognize(canvas); })
-              .then(function(res){ acc.push(res.data.text||""); return acc; });
-            });
-          });
-        },Promise.resolve([]));
-      }).then(function(texts){
-        return worker.terminate().then(function(){ return rollsFromText(texts.join("\n")); });
+    /* বাংলা সংখ্যার PDF আর ইংরেজি সংখ্যার PDF — দুইভাবেই পড়ে মেলানো হয় */
+    return ocrPass(pdf,Tesseract,"ben",{ tessedit_pageseg_mode:"6" })
+    .catch(function(){ return []; })
+    .then(function(ben){
+      return ocrPass(pdf,Tesseract,"eng",{ tessedit_char_whitelist:"0123456789,", tessedit_pageseg_mode:"6" })
+      .catch(function(){ return []; })
+      .then(function(eng){
+        var seen={}, out=[];
+        ben.concat(eng).forEach(function(r){ if(!seen[r]){seen[r]=1;out.push(r);} });
+        return out;
       });
     });
   });
+}
+function modalLengthFilter(rolls){
+  if(rolls.length<20) return rolls;
+  var counts={}, best=0, bestLen=0;
+  rolls.forEach(function(r){ counts[r.length]=(counts[r.length]||0)+1; });
+  Object.keys(counts).forEach(function(l){ if(counts[l]>best){best=counts[l];bestLen=+l;} });
+  if(best>=rolls.length*0.5) return rolls.filter(function(r){ return r.length===bestLen; });
+  return rolls;
 }
 function extractRollsFromPdf(pdfUrl){
   return Promise.all([ loadPdfJs(), fetchLive(pdfUrl,true,function(b){ return b && b.byteLength>500; }) ])
@@ -491,12 +516,12 @@ function extractRollsFromPdf(pdfUrl){
       var joined=texts.join("\n");
       var rolls=rollsFromText(joined);
       var total=statedTotal(joined);
-      if(rolls.length>=3 && (!total || rolls.length>=total*0.95)) return rolls;
+      if(rolls.length>=3 && (!total || rolls.length>=total*0.95)) return modalLengthFilter(rolls);
       /* No/poor text layer (scanned notice) — read the page images too and merge. */
       return ocrRolls(pdf).then(function(ocr){
         var seen={}, merged=[];
         rolls.concat(ocr).forEach(function(r){ if(!seen[r]){seen[r]=1;merged.push(r);} });
-        return merged;
+        return modalLengthFilter(merged);
       }).catch(function(){ return rolls; });
     });
   });
