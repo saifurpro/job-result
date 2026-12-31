@@ -377,6 +377,53 @@ function rollsFromText(text){
   }
   return out;
 }
+var tessPromise=null;
+function loadTesseract(){
+  if(window.Tesseract) return Promise.resolve(window.Tesseract);
+  if(tessPromise) return tessPromise;
+  var cdns=[
+    "https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js",
+    "https://unpkg.com/tesseract.js@5/dist/tesseract.min.js"
+  ];
+  tessPromise = new Promise(function(resolve,reject){
+    var i=0;
+    (function next(){
+      if(i>=cdns.length){ reject(new Error("tesseract")); return; }
+      var s=document.createElement("script");
+      s.src=cdns[i];
+      s.onload=function(){ if(window.Tesseract) resolve(window.Tesseract); else { i++; next(); } };
+      s.onerror=function(){ i++; next(); };
+      document.head.appendChild(s);
+    })();
+  });
+  return tessPromise;
+}
+/* Scanned PDFs have no text layer: render each page and OCR the digits. */
+function ocrRolls(pdf){
+  return loadTesseract().then(function(Tesseract){
+    return Tesseract.createWorker("eng").then(function(worker){
+      return worker.setParameters({ tessedit_char_whitelist:"0123456789," })
+      .then(function(){
+        var pages=[];
+        for(var p=1;p<=Math.min(pdf.numPages,8);p++) pages.push(p);
+        return pages.reduce(function(chain,p){
+          return chain.then(function(acc){
+            return pdf.getPage(p).then(function(page){
+              var viewport=page.getViewport({scale:2.2});
+              var canvas=document.createElement("canvas");
+              canvas.width=viewport.width; canvas.height=viewport.height;
+              return page.render({canvasContext:canvas.getContext("2d"),viewport:viewport}).promise
+              .then(function(){ return worker.recognize(canvas); })
+              .then(function(res){ acc.push(res.data.text||""); return acc; });
+            });
+          });
+        },Promise.resolve([]));
+      }).then(function(texts){
+        return worker.terminate().then(function(){ return rollsFromText(texts.join("\n")); });
+      });
+    });
+  });
+}
 function extractRollsFromPdf(pdfUrl){
   return Promise.all([ loadPdfJs(), fetchLive(pdfUrl,true,function(b){ return b && b.byteLength>500; }) ])
   .then(function(parts){
@@ -393,8 +440,13 @@ function extractRollsFromPdf(pdfUrl){
           return acc;
         });
       });
-    },Promise.resolve([]));
-  }).then(function(texts){ return rollsFromText(texts.join("\n")); });
+    },Promise.resolve([])).then(function(texts){
+      var rolls=rollsFromText(texts.join("\n"));
+      if(rolls.length>=3) return rolls;
+      /* No text layer (scanned notice) — read the page images instead. */
+      return ocrRolls(pdf);
+    });
+  });
 }
 function findPdfOnDetail(detailUrl){
   return fetchLive(detailUrl,false,function(h){ return h && h.length>500; }).then(function(html){
@@ -432,7 +484,7 @@ function startOffice(o){
       return;
     }
     state.notices=results; state.loadState="reading";
-    setStatus("ফলাফলের "+toBn(results.length)+"টি নোটিশ পাওয়া গেছে। PDF থেকে রোল পড়া হচ্ছে…");
+    setStatus("ফলাফলের "+toBn(results.length)+"টি নোটিশ পাওয়া গেছে। PDF থেকে রোল পড়া হচ্ছে… স্ক্যান করা PDF হলে একটু সময় লাগতে পারে।");
     renderNotices();
     var chain=Promise.resolve();
     results.forEach(function(n){
@@ -484,7 +536,7 @@ function startOffice(o){
       state.notices=[{title:"আপনার দেওয়া PDF",date:"",detail:"",pdf:link,rolls:null,status:"pending"}];
       state.loadState="reading";
       blockedBox.className="blocked"; blockedBox.innerHTML="";
-      setStatus('<span class="spin"></span>PDF থেকে রোল পড়া হচ্ছে…');
+      setStatus('<span class="spin"></span>PDF থেকে রোল পড়া হচ্ছে… স্ক্যান করা PDF হলে একটু সময় লাগতে পারে।');
       renderNotices();
       extractRollsFromPdf(link).then(function(rolls){
         state.notices[0].rolls=rolls;
