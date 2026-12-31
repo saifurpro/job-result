@@ -453,13 +453,22 @@ function ocrPass(pdf,Tesseract,lang,params){
       return pages.reduce(function(chain,p){
         return chain.then(function(acc){
           return pdf.getPage(p).then(function(page){
-            var viewport=page.getViewport({scale:3});
+            var viewport=page.getViewport({scale:4});
             var canvas=document.createElement("canvas");
             canvas.width=viewport.width; canvas.height=viewport.height;
             var ctx=canvas.getContext("2d");
             ctx.fillStyle="#fff"; ctx.fillRect(0,0,canvas.width,canvas.height);
             return page.render({canvasContext:ctx,viewport:viewport}).promise
-            .then(function(){ return worker.recognize(canvas); })
+            .then(function(){
+              /* স্ক্যানের দাগ মুছে সাদা-কালো করা — সংখ্যা পড়া সহজ হয় */
+              var img=ctx.getImageData(0,0,canvas.width,canvas.height), d=img.data;
+              for(var i=0;i<d.length;i+=4){
+                var g=(d[i]*0.299+d[i+1]*0.587+d[i+2]*0.114)>175?255:0;
+                d[i]=d[i+1]=d[i+2]=g;
+              }
+              ctx.putImageData(img,0,0);
+              return worker.recognize(canvas);
+            })
             .then(function(res){ acc.push(res.data.text||""); return acc; });
           });
         });
@@ -474,10 +483,10 @@ function ocrPass(pdf,Tesseract,lang,params){
 function ocrRolls(pdf){
   return loadTesseract().then(function(Tesseract){
     /* বাংলা সংখ্যার PDF আর ইংরেজি সংখ্যার PDF — দুইভাবেই পড়ে মেলানো হয় */
-    return ocrPass(pdf,Tesseract,"ben",{ tessedit_pageseg_mode:"6" })
+    return ocrPass(pdf,Tesseract,"ben",{ tessedit_pageseg_mode:"4" })
     .catch(function(){ return []; })
     .then(function(ben){
-      return ocrPass(pdf,Tesseract,"eng",{ tessedit_char_whitelist:"0123456789,", tessedit_pageseg_mode:"6" })
+      return ocrPass(pdf,Tesseract,"eng",{ tessedit_char_whitelist:"0123456789,", tessedit_pageseg_mode:"4" })
       .catch(function(){ return []; })
       .then(function(eng){
         var seen={}, out=[];
