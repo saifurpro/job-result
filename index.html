@@ -73,6 +73,10 @@ button:disabled{opacity:.55;cursor:wait}
 .office-line b{color:var(--green-dark)}
 a{color:var(--green-dark);font-weight:600}
 .status{margin-top:14px;font-size:1rem;display:none}
+.read-state{margin-top:14px;padding-top:12px;border-top:1px solid var(--line);font-weight:700;font-size:1.02rem;display:none}
+.read-state.show{display:block}
+.read-state.ready{color:var(--green-dark)}
+.read-state .spin{display:inline-block;width:15px;height:15px;border:2.5px solid var(--line);border-top-color:var(--green);border-radius:50%;vertical-align:-2px;margin-right:8px;animation:spin .8s linear infinite}
 .status.show{display:block}
 .status .spin{display:inline-block;width:16px;height:16px;border:2.5px solid var(--line);
   border-top-color:var(--green);border-radius:50%;vertical-align:-3px;margin-right:8px;animation:sp 0.8s linear infinite}
@@ -147,6 +151,7 @@ footer{color:var(--muted);font-size:.92rem;padding:8px 2px 0}
     </div>
     <p class="hint">জেলা প্রশাসকের কার্যালয় হলে লিখুন dc + জেলার ইংরেজি নাম, যেমন: dcdhaka</p>
     <div class="chips" id="quickChips"></div>
+    <div class="read-state" id="readState" role="status"></div>
   </section>
 
   </div>
@@ -399,14 +404,24 @@ function loadPdfJs(){
 }
 function rollsFromText(text){
   var en = toEn(text);
+  /* PDF-এর লেখায় রোলের সংখ্যাগুলো মাঝে মাঝে ফাঁক দিয়ে ভাঙা থাকে
+     (যেমন "১৫০০ ২৯৩৭"), তাই ফাঁক মুছে আরেকবারও খোঁজা হয়। */
+  var squashed = en;
+  for(var i=0;i<12;i++) squashed = squashed.replace(/(\d)[ \t]+(?=\d)/g,"$1");
   var found={}, out=[];
-  var re=/\d{6,10}/g, m;
-  while((m=re.exec(en))!==null){
-    var before=en.charAt(m.index-1), after=en.charAt(m.index+m[0].length);
-    if(/\d/.test(before)||/\d/.test(after)) continue; /* part of a longer number */
-    if(!found[m[0]]){ found[m[0]]=1; out.push(m[0]); }
-  }
+  [en,squashed].forEach(function(src){
+    var re=/\d{6,10}/g, m;
+    while((m=re.exec(src))!==null){
+      var before=src.charAt(m.index-1), after=src.charAt(m.index+m[0].length);
+      if(/\d/.test(before)||/\d/.test(after)) continue; /* part of a longer number */
+      if(!found[m[0]]){ found[m[0]]=1; out.push(m[0]); }
+    }
+  });
   return out;
+}
+function statedTotal(text){
+  var m = toEn(text).match(/মোট\s*[:：]?\s*(\d{1,6})\s*জন/);
+  return m ? +m[1] : 0;
 }
 var tessPromise=null;
 function loadTesseract(){
@@ -432,11 +447,11 @@ function loadTesseract(){
 /* Scanned PDFs have no text layer: render each page and OCR the digits. */
 function ocrRolls(pdf){
   return loadTesseract().then(function(Tesseract){
-    return Tesseract.createWorker("eng").then(function(worker){
-      return worker.setParameters({ tessedit_char_whitelist:"0123456789," })
+    return Tesseract.createWorker("ben+eng").then(function(worker){
+      return worker.setParameters({ tessedit_char_whitelist:"0123456789,০১২৩৪৫৬৭৮৯" })
       .then(function(){
         var pages=[];
-        for(var p=1;p<=Math.min(pdf.numPages,8);p++) pages.push(p);
+        for(var p=1;p<=Math.min(pdf.numPages,20);p++) pages.push(p);
         return pages.reduce(function(chain,p){
           return chain.then(function(acc){
             return pdf.getPage(p).then(function(page){
@@ -468,14 +483,21 @@ function extractRollsFromPdf(pdfUrl){
         return pdf.getPage(p).then(function(page){ return page.getTextContent(); })
         .then(function(tc){
           acc.push(tc.items.map(function(it){return it.str;}).join(" "));
+          acc.push(tc.items.map(function(it){return it.str;}).join(""));
           return acc;
         });
       });
     },Promise.resolve([])).then(function(texts){
-      var rolls=rollsFromText(texts.join("\n"));
-      if(rolls.length>=3) return rolls;
-      /* No text layer (scanned notice) — read the page images instead. */
-      return ocrRolls(pdf);
+      var joined=texts.join("\n");
+      var rolls=rollsFromText(joined);
+      var total=statedTotal(joined);
+      if(rolls.length>=3 && (!total || rolls.length>=total*0.95)) return rolls;
+      /* No/poor text layer (scanned notice) — read the page images too and merge. */
+      return ocrRolls(pdf).then(function(ocr){
+        var seen={}, merged=[];
+        rolls.concat(ocr).forEach(function(r){ if(!seen[r]){seen[r]=1;merged.push(r);} });
+        return merged;
+      }).catch(function(){ return rolls; });
     });
   });
 }
@@ -489,6 +511,7 @@ function findPdfOnDetail(detailUrl){
 
 /* ---------- office flow ---------- */
 function setStatus(html){ loadStatus.innerHTML=html; loadStatus.className="status show"; }
+function setReadState(html,ready){ var el=$("readState"); el.innerHTML=html; el.className="read-state show"+(ready?" ready":""); }
 function startOffice(o){
   state.office=o; state.notices=[]; state.loadState="loading"; state.searchedRoll="";
   answer.className="answer"; answer.innerHTML="";
@@ -500,6 +523,7 @@ function startOffice(o){
     ' &nbsp;·&nbsp; <a href="'+board+'" target="_blank" rel="noopener">অফিসিয়াল নোটিশ বোর্ড</a>'+
     (o.guessed ? '<br><span class="hint">নাম থেকে ওয়েবসাইটটি অনুমান করা হয়েছে: '+esc(o.d)+'</span>' : "");
   setStatus('<span class="spin"></span>'+esc(o.d)+' -এর নোটিশ বোর্ড থেকে ফলাফল আনা হচ্ছে…');
+  setReadState('<span class="spin"></span>রোল পড়া হচ্ছে…');
   var listUrl="https://"+o.d+"/pages/notices?page=1&page_size=50";
   fetchLive(listUrl,false,function(h){ return h && h.indexOf("notices")>-1 && h.length>2000; })
   .then(function(html){
@@ -507,9 +531,15 @@ function startOffice(o){
     var all=parseNotices(html,o.d);
     var results=all.filter(function(n){ return RESULT_RE.test(n.title); });
     results.sort(function(x,y){ return dateKey(y.date)-dateKey(x.date); });
-    results=results.slice(0,8);
+    /* শুধু সবচেয়ে নতুন তারিখের ফলাফল; একই দিনে একাধিক পদের ফলাফল থাকলে সবগুলোই আসবে */
+    if(results.length){
+      var latest=dateKey(results[0].date);
+      results = latest ? results.filter(function(n){ return dateKey(n.date)===latest; })
+                       : results.slice(0,1);
+    }
     if(!results.length){
       state.loadState="none";
+      setReadState("ফলাফলের নোটিশ পাওয়া যায়নি।");
       setStatus("নোটিশ বোর্ড পাওয়া গেছে, কিন্তু সাম্প্রতিক নোটিশের মধ্যে ফলাফলের কোনো নোটিশ পাওয়া যায়নি। "+
         '<a href="'+board+'" target="_blank" rel="noopener">নোটিশ বোর্ডে নিজে দেখুন</a>');
       return;
@@ -539,10 +569,12 @@ function startOffice(o){
       state.loadState="done";
       var readable=state.notices.filter(function(n){return n.status==="done";}).length;
       if(readable){
-        setStatus("ফলাফল আনা শেষ। এখন নিচে রোল নম্বর বসিয়ে যাচাই করুন।");
+        setStatus("ফলাফল আনা শেষ। এখন রোল নম্বর বসিয়ে যাচাই করুন।");
+        setReadState("✅ রেডি — এখন রোল লিখে যাচাই করতে পারবেন।",true);
         rollInput.focus();
       } else {
-        setStatus("ফলাফলের নোটিশ পাওয়া গেছে, কিন্তু PDF থেকে রোল পড়া যায়নি (স্ক্যান করা ছবি বা পুরোনো ফন্ট হতে পারে)। নিচের অফিসিয়াল PDF খুলে দেখুন।");
+        setStatus("ফলাফলের নোটিশ পাওয়া গেছে, কিন্তু PDF থেকে রোল পড়া যায়নি (স্ক্যান করা ছবি বা পুরোনো ফন্ট হতে পারে)। অফিসিয়াল PDF খুলে দেখুন।");
+        setReadState("PDF থেকে রোল পড়া যায়নি।");
       }
       if(state.searchedRoll) checkRoll();
     });
@@ -550,6 +582,7 @@ function startOffice(o){
   .catch(function(){
     if(state.office!==o) return;
     state.loadState="blocked";
+    setReadState("ফলাফল আনা যায়নি।");
     loadStatus.className="status"; loadStatus.innerHTML="";
     blockedBox.className="blocked show";
     blockedBox.innerHTML=
@@ -568,17 +601,20 @@ function startOffice(o){
       state.loadState="reading";
       blockedBox.className="blocked"; blockedBox.innerHTML="";
       setStatus('<span class="spin"></span>PDF থেকে রোল পড়া হচ্ছে… স্ক্যান করা PDF হলে একটু সময় লাগতে পারে।');
+      setReadState('<span class="spin"></span>রোল পড়া হচ্ছে…');
       renderNotices();
       extractRollsFromPdf(link).then(function(rolls){
         state.notices[0].rolls=rolls;
         state.notices[0].status=rolls.length?"done":"unreadable";
         state.loadState="done";
         setStatus(rolls.length?"PDF পড়া শেষ। এখন রোল বসিয়ে যাচাই করুন।":"এই PDF থেকে রোল পড়া যায়নি।");
+        setReadState(rolls.length?"✅ রেডি — এখন রোল লিখে যাচাই করতে পারবেন।":"PDF থেকে রোল পড়া যায়নি।",!!rolls.length);
         renderNotices();
         if(state.searchedRoll) checkRoll();
       }).catch(function(){
         state.notices[0].status="failed"; state.loadState="done";
         setStatus("PDF-টি আনা যায়নি। লিংকটি ঠিক আছে কিনা দেখুন।");
+        setReadState("PDF-টি আনা যায়নি।");
         renderNotices();
       });
     });
