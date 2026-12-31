@@ -4,7 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<link rel="icon" href="data:,">
+<link rel="icon" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#006a4e">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="ফলাফল">
+<link rel="apple-touch-icon" href="icon-192.png">
 <title>সরকারি পরীক্ষার ফলাফল — রোল দিয়ে যাচাই</title>
 <style>
 :root{
@@ -21,10 +28,13 @@
 body{margin:0;background:var(--bg);color:var(--ink);
   font-family:"Noto Sans Bengali","Hind Siliguri","SolaimanLipi","Kalpurush",system-ui,-apple-system,"Segoe UI",sans-serif;
   line-height:1.55;padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
-.wrap{max-width:1100px;margin:0 auto;padding:20px 16px 48px}
-.cols{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
+.wrap{max-width:1240px;margin:0 auto;padding:16px}
+.cols{display:grid;grid-template-columns:minmax(340px,460px) 1fr;gap:16px;align-items:start}
+.leftcol{display:flex;flex-direction:column;gap:16px;min-width:0}
+.rightcol{display:flex;flex-direction:column;gap:16px;min-width:0}
+.results-col{max-height:calc(100vh - 280px);min-height:180px;overflow-y:auto}
 .cols .card{margin:0;min-width:0}
-@media (max-width:760px){.cols{grid-template-columns:1fr}}
+@media (max-width:860px){.cols{grid-template-columns:1fr}.results-col{max-height:none;overflow:visible}}
 header{padding:10px 2px 18px}
 h1{font-size:1.7rem;line-height:1.3;margin:0 0 6px;color:var(--green-dark)}
 header p{margin:0;color:var(--muted);font-size:1rem}
@@ -104,16 +114,22 @@ footer{color:var(--muted);font-size:.92rem;padding:8px 2px 0}
   h1{font-size:1.45rem}
   .ac button .dom{display:none}
 }
+
+.install-bar{position:fixed;left:12px;right:12px;bottom:12px;z-index:60;display:none;
+  align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);
+  border-radius:16px;padding:12px 14px;box-shadow:0 12px 32px rgba(0,0,0,.22)}
+.install-bar.open{display:flex}
+.install-bar img{width:44px;height:44px;border-radius:10px;flex:none}
+.install-bar .txt{flex:1;min-width:0;font-size:.98rem}
+.install-bar .txt b{display:block;font-size:1.02rem}
+.install-bar button{min-height:44px;padding:8px 16px}
+.install-bar .later{background:var(--chip);color:var(--ink);border:1px solid var(--line)}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <header>
-    <h1>সরকারি পরীক্ষার ফলাফল</h1>
-    <p>অফিসের নাম লিখলেই তার অফিসিয়াল নোটিশ বোর্ড থেকে ফলাফল এনে রোল দিয়ে যাচাই করা যাবে। লিংক দেওয়া লাগবে না।</p>
-  </header>
-
   <div class="cols">
+  <div class="leftcol">
   <section class="card" aria-labelledby="s1">
     <h2 class="step" id="s1"><span class="num">১</span> অফিসের নাম লিখুন</h2>
     <label for="officeInput">অফিসের নাম বা সংক্ষেপ</label>
@@ -126,12 +142,11 @@ footer{color:var(--muted);font-size:.92rem;padding:8px 2px 0}
     </div>
     <p class="hint">জেলা প্রশাসকের কার্যালয় হলে লিখুন dc + জেলার ইংরেজি নাম, যেমন: dcdhaka</p>
     <div class="chips" id="quickChips"></div>
-    <div class="office-line" id="officeLine"></div>
-    <div class="status" id="loadStatus" role="status"></div>
-    <div class="blocked" id="blockedBox"></div>
-    <div id="noticeList"></div>
   </section>
 
+  </div>
+
+  <div class="rightcol">
   <section class="card" aria-labelledby="s2">
     <h2 class="step" id="s2"><span class="num">২</span> রোল নম্বর বসান</h2>
     <label for="rollInput">আপনার রোল নম্বর</label>
@@ -144,13 +159,22 @@ footer{color:var(--muted);font-size:.92rem;padding:8px 2px 0}
     <p class="hint">বাংলা বা ইংরেজি — যেকোনো সংখ্যায় লিখলেই চলবে।</p>
     <div class="answer" id="answer" role="status"></div>
   </section>
+  <section class="card results-col" aria-label="ফলাফল">
+    <div class="office-line" id="officeLine"></div>
+    <div class="status" id="loadStatus" role="status"></div>
+    <div class="blocked" id="blockedBox"></div>
+    <div id="noticeList"><p class="hint">বামে অফিসের নাম লিখে “ফলাফল আনুন” চাপলেই ফলাফল এখানে দেখা যাবে।</p></div>
+  </section>
+  </div>
   </div>
 
-  <footer>
-    <p>ফলাফল সরাসরি সংশ্লিষ্ট অফিসের অফিসিয়াল ওয়েবসাইটের নোটিশ বোর্ড ও তার PDF থেকে আনা হয়। চূড়ান্ত নিশ্চিত হতে অফিসিয়াল নোটিশটি দেখে নিন।</p>
-    <p><button type="button" class="secondary" id="proxyBtn" style="min-height:40px;padding:6px 14px;font-size:.95rem">⚙ প্রক্সি সেটিং</button>
-    <span id="proxyState"></span></p>
-  </footer>
+</div>
+
+<div class="install-bar" id="installBar" role="dialog" aria-label="অ্যাপ ইনস্টল">
+  <img src="icon-192.png" alt="">
+  <div class="txt"><b>অ্যাপ হিসেবে ইনস্টল করুন</b><span id="installTxt">মোবাইলের হোম স্ক্রিনে রেখে সরাসরি খুলতে পারবেন।</span></div>
+  <button type="button" id="installBtn">ইনস্টল করুন</button>
+  <button type="button" class="later" id="installLater">পরে</button>
 </div>
 
 <script>
@@ -268,8 +292,10 @@ function fetchWithTimeout(url, ms, asBuffer){
 }
 /* Direct first; if the browser blocks it (CORS) or the site refuses,
    retry through public CORS relays. Roll numbers never leave this page. */
+var DEFAULT_PROXY = "https://script.google.com/macros/s/AKfycbyByqejXYNOaM-hUC-_Tuf9KBYaNJNdoyYqdl1oEtdLkd6KjOweIj1_Qn_9tSMSfHhl/exec"; /* সাইটের নিজের প্রক্সি — সবার জন্য */
 function customProxy(){
-  try{ return (localStorage.getItem("jrProxy")||"").trim(); }catch(e){ return ""; }
+  try{ return (localStorage.getItem("jrProxy")||"").trim() || DEFAULT_PROXY; }
+  catch(e){ return DEFAULT_PROXY; }
 }
 function relayList(){
   var list = [];
@@ -409,7 +435,7 @@ function ocrRolls(pdf){
         return pages.reduce(function(chain,p){
           return chain.then(function(acc){
             return pdf.getPage(p).then(function(page){
-              var viewport=page.getViewport({scale:2.2});
+              var viewport=page.getViewport({scale:3});
               var canvas=document.createElement("canvas");
               canvas.width=viewport.width; canvas.height=viewport.height;
               return page.render({canvasContext:canvas.getContext("2d"),viewport:viewport}).promise
@@ -633,20 +659,41 @@ function checkRoll(){
 $("rollBtn").addEventListener("click",checkRoll);
 rollInput.addEventListener("keydown",function(ev){ if(ev.key==="Enter") checkRoll(); });
 
-function refreshProxyState(){
-  $("proxyState").textContent = customProxy() ? " নিজের প্রক্সি চালু আছে।" : "";
+/* ---------- অ্যাপ ইনস্টল (PWA) ---------- */
+if("serviceWorker" in navigator){
+  window.addEventListener("load",function(){
+    navigator.serviceWorker.register("sw.js").catch(function(){});
+  });
 }
-$("proxyBtn").addEventListener("click",function(){
-  var cur = customProxy();
-  var v = window.prompt("আপনার Apps Script প্রক্সির ওয়েব অ্যাপ URL বসান (খালি রেখে OK দিলে মুছে যাবে):", cur);
-  if(v===null) return;
-  try{
-    if(v.trim()) localStorage.setItem("jrProxy", v.trim());
-    else localStorage.removeItem("jrProxy");
-  }catch(e){}
-  refreshProxyState();
-});
-refreshProxyState();
+(function(){
+  var bar=$("installBar"), btn=$("installBtn"), later=$("installLater"), txt=$("installTxt");
+  var deferred=null;
+  var standalone = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone;
+  var dismissed=false;
+  try{ dismissed = localStorage.getItem("jrInstallLater")==="1"; }catch(e){}
+  function show(){ if(!standalone && !dismissed) bar.classList.add("open"); }
+  function hide(){ bar.classList.remove("open"); }
+  window.addEventListener("beforeinstallprompt",function(ev){
+    ev.preventDefault(); deferred=ev; show();
+  });
+  btn.addEventListener("click",function(){
+    if(!deferred){ hide(); return; }
+    deferred.prompt();
+    deferred.userChoice.then(function(){ deferred=null; hide(); });
+  });
+  later.addEventListener("click",function(){
+    hide();
+    try{ localStorage.setItem("jrInstallLater","1"); }catch(e){}
+  });
+  window.addEventListener("appinstalled",hide);
+  /* iPhone/iPad: ব্রাউজার নিজে পপআপ দেয় না, নিয়মটা দেখিয়ে দেওয়া হয় */
+  var ua=navigator.userAgent||"";
+  if(/iPhone|iPad|iPod/.test(ua) && !standalone){
+    txt.textContent="Safari-র শেয়ার বাটনে চাপ দিয়ে “Add to Home Screen” বেছে নিন।";
+    btn.style.display="none";
+    show();
+  }
+})();
 </script>
 </body>
 </html>
